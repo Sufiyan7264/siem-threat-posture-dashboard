@@ -1,59 +1,101 @@
 # SIEM Platform · MITRE Threat Posture
 
-This project was generated using [Angular CLI](https://github.com/angular/angular-cli) version 20.3.41.
+An interactive **MITRE ATT&CK Threat Posture & Detection Coverage** graph visualization built for SIEM/SOAR operations with Angular and GSAP.
 
-## Development server
+It maps an organization's detection coverage across all **14 MITRE ATT&CK Tactics** and lets security teams drill down from executive posture into priority-ranked **Techniques**, **Rules**, **Incidents**, **Alerts**, and **Log sources**.
 
-To start a local development server, run:
+---
 
-```bash
-ng serve
+## Screenshots
+
+> Add your screenshots here (see instructions below to upload directly on GitHub or commit into `docs/screenshots/`).
+
+### 1. Organization Overview — 14 MITRE ATT&CK Tactics
+<img width="1865" height="979" alt="image" src="https://github.com/user-attachments/assets/1ddde605-654a-43a3-bb31-30356c157497" />
+
+
+### 2. Tactic Drill-Down — Priority Arc & Security Telemetry
+<img width="1865" height="985" alt="image" src="https://github.com/user-attachments/assets/36d6a5d5-ed32-4888-99e4-8800331097ce" />
+
+
+---
+
+## Key Features
+
+- **Organization Posture Constellation (Screen 1)**
+  - Displays all **14 MITRE ATT&CK Tactics** arranged radially around the central **Organization** hub with animated orthogonal paths and staggered radial pulse waves.
+  - Global time-window selector (**`15m`**, **`24h`**, **`7d`**, **`30d`**) updates tactic coverage `%` and organization alert totals dynamically.
+- **Tactic Drill-Down & Priority Arc (Screen 2)**
+  - Smooth GSAP node-to-orb zoom transition into a responsive stage layout (`1360×760` base, expanding cleanly on wide screens).
+  - **5 Category Ribbons**: Interactive switching between **Techniques**, **Rules**, **Incidents**, **Alerts**, and **Log sources**, synced with clickable right-panel KPI tiles.
+  - **Smart Ranking & Navigation**:
+    - **Rules / Incidents / Alerts / Log sources**: Ranked **Top 14** priority items plus a 15th **`Others`** link pointing to the full category queue URL (`/rules`, `/incidents`, `/alerts`, `/log-sources`).
+    - **Techniques**: Filters out `0/0` unbuilt techniques and supports bounded rotary wheel scrolling when more than `15` techniques exist.
+  - **Context-Aware Operational Badges**:
+    - **Techniques**: Enabled vs. available rules (`enabled/available ENABLED` or `N AVAIL · OFF`)
+    - **Rules**: Hit volume + severity
+    - **Incidents & Alerts**: Severity + workflow status (`NEW`, `OPEN`, `IN PROGRESS`, `PAUSED`)
+    - **Log sources**: Live throughput (`EPS`)
+- **Security Telemetry & Platform AI Panel**
+  - Coverage rating (`Critical Exposure`, `Low Coverage`, `Moderate`, `Strong Coverage`), period-over-period delta indicator, 16-bar telemetry sparkline, and tactic-specific **Platform AI analysis**.
+
+---
+
+## Tech Stack
+
+- **Framework**: Angular `^20.3.0` (`@angular/core`, TypeScript `~5.9.2`)
+- **Animations**: GSAP `^3.15.0`
+- **Icons**: Lucide Angular `^1.0.0`
+- **Styling**: SCSS + custom responsive CSS/SVG masks and gradients
+
+---
+
+## Project Structure
+
+```text
+src/
+├── index.html          # App title ("SIEM Platform · MITRE Threat Posture")
+└── app/
+    ├── data.ts         # MITRE tactic coordinates, orthogonal edges, ranked generators & telemetry summary
+    ├── app.ts          # Signals, GSAP timelines, rotary scroll logic, responsive stage scaling
+    ├── app.html        # Two-screen SVG constellation, tapered ribbons, arc items, and telemetry panel
+    └── app.scss        # Dark cosmic styling, responsive layout, severity/status tones
 ```
 
-Once the server is running, open your browser and navigate to `http://localhost:4200/`. The application will automatically reload whenever you modify any of the source files.
+---
 
-## Code scaffolding
+## Getting Started
 
-Angular CLI includes powerful code scaffolding tools. To generate a new component, run:
-
-```bash
-ng generate component component-name
-```
-
-For a complete list of available schematics (such as `components`, `directives`, or `pipes`), run:
+### Install dependencies
 
 ```bash
-ng generate --help
+npm install
 ```
 
-## Building
-
-To build the project run:
+### Run development server
 
 ```bash
-ng build
+npm start
 ```
 
-This will compile your project and store the build artifacts in the `dist/` directory. By default, the production build optimizes your application for performance and speed.
+Open `http://localhost:4200/` in your browser.
 
-## Running unit tests
-
-To execute unit tests with the [Karma](https://karma-runner.github.io) test runner, use the following command:
+### Build for production
 
 ```bash
-ng test
+npm run build
 ```
 
-## Running end-to-end tests
+Production bundles are output to `dist/`.
 
-For end-to-end (e2e) testing, run:
+### Run unit tests
 
 ```bash
-ng e2e
+npm test
 ```
 
-Angular CLI does not come with an end-to-end testing framework by default. You can choose one that suits your needs.
+---
 
-## Additional Resources
+## Wiring Real Backend Data
 
-For more information on using the Angular CLI, including detailed command references, visit the [Angular CLI Overview and Command Reference](https://angular.dev/tools/cli) page.
+Mock data generators currently live in `src/app/data.ts` (`TACTICS`, `count`, `listFor`, `panelSummary`, `categoryQueueUrl`). Replace those functions with responses from your SIEM API (for example, `GET /graph/overview?lens=tactic&range=24h`) to populate live telemetry and tenant-specific URLs.
