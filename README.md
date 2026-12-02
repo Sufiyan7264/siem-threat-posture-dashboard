@@ -8,8 +8,6 @@ It maps an organization's detection coverage across all **14 MITRE ATT&CK Tactic
 
 ## Screenshots
 
-> Add your screenshots here (see instructions below to upload directly on GitHub or commit into `docs/screenshots/`).
-
 ### 1. Organization Overview — 14 MITRE ATT&CK Tactics
 <img width="1865" height="979" alt="image" src="https://github.com/user-attachments/assets/1ddde605-654a-43a3-bb31-30356c157497" />
 
