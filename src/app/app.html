@@ -1,0 +1,369 @@
+<div class="stage" [style.width.px]="stageW()" [style.transform]="'translate(-50%,-50%) scale(' + scale() + ')'">
+  <div class="top-bar">
+    <div class="top">SIEM Platform · MITRE Threat Posture</div>
+    <div class="range-switch" role="group" aria-label="Time window">
+      <lucide-icon [img]="icons.Clock3" [size]="12" class="r-ico"></lucide-icon>
+      @for (r of timeRanges; track r) {
+        <button type="button" class="r-btn" [class.on]="r === timeRange()" (click)="setRange(r)">{{ r }}</button>
+      }
+    </div>
+    @if (!sel()) {
+      <div class="org-summary">
+        <span>Org avg <b>{{ orgSummary().avgCoverage }}%</b></span>
+        <i></i>
+        <span><b>{{ orgSummary().totalAlerts }}</b> active alerts ({{ timeRange() }})</span>
+      </div>
+    }
+  </div>
+
+  <svg class="ov" viewBox="0 0 1360 760" aria-label="Organization by MITRE tactic">
+    <defs>
+      <!-- Ambient purple halo gradients -->
+      <radialGradient id="hubGlowGrad" cx="50%" cy="50%" r="50%">
+        <stop offset="0%" stop-color="#a855f7" stop-opacity="0.34"/>
+        <stop offset="52%" stop-color="#9333ea" stop-opacity="0.14"/>
+        <stop offset="100%" stop-color="#581c87" stop-opacity="0"/>
+      </radialGradient>
+
+      <radialGradient id="hubBgGrad" cx="45%" cy="40%" r="65%">
+        <stop offset="0%" stop-color="#1e0b44"/>
+        <stop offset="68%" stop-color="#100626"/>
+        <stop offset="100%" stop-color="#070214"/>
+      </radialGradient>
+
+      <linearGradient id="hubRingShineGrad" gradientUnits="userSpaceOnUse" x1="-64" y1="-64" x2="64" y2="64">
+        <stop offset="0%" stop-color="#faf5ff" stop-opacity="0.95"/>
+        <stop offset="20%" stop-color="#c084fc" stop-opacity="0.9"/>
+        <stop offset="52%" stop-color="#7e22ce" stop-opacity="0.62"/>
+        <stop offset="82%" stop-color="#9333ea" stop-opacity="0.78"/>
+        <stop offset="100%" stop-color="#e9d5ff" stop-opacity="0.9"/>
+      </linearGradient>
+
+      <radialGradient id="nodeGlowGrad" cx="50%" cy="50%" r="50%">
+        <stop offset="0%" stop-color="#a855f7" stop-opacity="0.30"/>
+        <stop offset="62%" stop-color="#7c3aed" stop-opacity="0.09"/>
+        <stop offset="100%" stop-color="#581c87" stop-opacity="0"/>
+      </radialGradient>
+
+      <radialGradient id="nodeBgGrad" cx="45%" cy="40%" r="65%">
+        <stop offset="0%" stop-color="#190a38"/>
+        <stop offset="100%" stop-color="#090318"/>
+      </radialGradient>
+
+      <linearGradient id="nodeRingShineGrad" gradientUnits="userSpaceOnUse" x1="-24" y1="-24" x2="24" y2="24">
+        <stop offset="0%" stop-color="#f3e8ff" stop-opacity="0.95"/>
+        <stop offset="22%" stop-color="#c084fc" stop-opacity="0.9"/>
+        <stop offset="55%" stop-color="#7e22ce" stop-opacity="0.65"/>
+        <stop offset="82%" stop-color="#6366f1" stop-opacity="0.75"/>
+        <stop offset="100%" stop-color="#c084fc" stop-opacity="0.88"/>
+      </linearGradient>
+
+      <!-- 7 independent radial shine gradients (each trunk animated by GSAP with distinct timing & full trail length) -->
+      @for (w of [0, 1, 2, 3, 4, 5, 6]; track w) {
+        <radialGradient [attr.id]="'shineWave' + w" gradientUnits="userSpaceOnUse" cx="680" cy="380" r="850">
+          <stop offset="0" stop-color="#a855f7" stop-opacity="0"/>
+          <stop offset="0" stop-color="#c084fc" stop-opacity="0.34"/>
+          <stop offset="0" stop-color="#faf5ff" stop-opacity="0.94"/>
+          <stop offset="0" stop-color="#c084fc" stop-opacity="0.34"/>
+          <stop offset="0" stop-color="#a855f7" stop-opacity="0"/>
+        </radialGradient>
+      }
+    </defs>
+
+    <!-- Shared Branched Tree Edges (7 trunks splitting cleanly into 14 tactics) -->
+    <g class="edges">
+      @for (e of edges; track e.id) {
+        <path [attr.class]="'glow lv' + e.level" [attr.d]="e.d"/>
+        <path [attr.class]="'beam lv' + e.level" [attr.d]="e.d"/>
+        <path [attr.class]="'burst lv' + e.level" [attr.d]="e.d"/>
+        <path class="line-shine-glow" [attr.stroke]="'url(#shineWave' + e.wave + ')'" [attr.d]="e.d"/>
+        <path class="line-shine" [attr.stroke]="'url(#shineWave' + e.wave + ')'" [attr.d]="e.d"/>
+      }
+    </g>
+
+    <!-- 14 Tactic Ring Nodes -->
+    @for (t of tactics; track t.id) {
+      <g class="cl" [attr.data-id]="t.id" [attr.transform]="'translate(' + t.x + ' ' + t.y + ')'">
+        <g class="tn" role="button" tabindex="0" [attr.aria-label]="t.name + ', coverage ' + tacticCov(t) + '%'" (click)="open(t)" (keydown.enter)="open(t)">
+          <g class="tn-orb">
+            <g class="tn-hover">
+              <circle class="halo" r="36" fill="url(#nodeGlowGrad)"/>
+              <circle class="node-bg" r="24" fill="url(#nodeBgGrad)"/>
+              <circle class="node-ring-glow" r="24"/>
+              <circle class="node-ring" r="24" [style.animation-delay.s]="t.seed * -1.4" [style.animation-duration.s]="9 + (t.seed % 4) * 2.2"/>
+              <circle class="node-ring-inner" r="19"/>
+            </g>
+          </g>
+          <text class="pct" y="4.5">{{ tacticCov(t) }}%</text>
+          <text class="nm" y="42">
+            @for (line of t.lines; track $index) {
+              <tspan x="0" [attr.dy]="$index === 0 ? 0 : 14">{{ line }}</tspan>
+            }
+          </text>
+        </g>
+      </g>
+    }
+
+    <!-- Central Organization Ring Hub -->
+    <g class="hub" transform="translate(680 380)">
+      <g class="hub-inner">
+        <circle class="halo" r="108" fill="url(#hubGlowGrad)"/>
+        <circle class="hub-ring-glow" r="64"/>
+        <circle class="hc" r="64" fill="url(#hubBgGrad)"/>
+        <circle class="hub-ticks" r="58"/>
+        <circle class="hub-ring" r="64"/>
+        <circle class="hub-ring-inner" r="52"/>
+        <text class="hub-nm" y="5.5">Organization</text>
+      </g>
+    </g>
+  </svg>
+
+  <div class="detail">
+    @if (sel(); as t) {
+      <button class="back" (click)="back()"><lucide-icon [img]="icons.ArrowLeft" [size]="14"></lucide-icon><span>Back to overview</span></button>
+
+      <div class="arc-backdrop"></div>
+
+      <svg class="curves" viewBox="0 0 1360 760">
+        <defs>
+          <linearGradient id="cvSpectrum" gradientUnits="userSpaceOnUse" x1="230" y1="380" x2="345" y2="380">
+            <stop offset="0%" stop-color="#c4b5fd" stop-opacity="0.45"/>
+            <stop offset="50%" stop-color="#7ce8db" stop-opacity="0.75"/>
+            <stop offset="92%" stop-color="#e2cb96" stop-opacity="0.75"/>
+            <stop offset="100%" stop-color="#e2cb96" stop-opacity="0.2"/>
+          </linearGradient>
+
+          <linearGradient id="cvActiveSpectrum" gradientUnits="userSpaceOnUse" x1="230" y1="380" x2="345" y2="380">
+            <stop offset="0%" stop-color="#d8b4fe" stop-opacity="0.9"/>
+            <stop offset="50%" stop-color="#88f2e4" stop-opacity="1"/>
+            <stop offset="94%" stop-color="#f3dcb3" stop-opacity="1"/>
+            <stop offset="100%" stop-color="#f3dcb3" stop-opacity="0.35"/>
+          </linearGradient>
+
+          @for (c of links(); track $index) {
+            <mask [attr.id]="'cvm-' + $index" maskUnits="userSpaceOnUse" x="0" y="0" width="1360" height="760">
+              <path class="cv" [attr.d]="c.d"/>
+            </mask>
+          }
+
+          @for (f of fans(); track f.id) {
+            <linearGradient
+              [attr.id]="'fnGrad-' + f.id"
+              gradientUnits="userSpaceOnUse"
+              [attr.x1]="f.sx"
+              [attr.y1]="f.sy"
+              [attr.x2]="f.ex"
+              [attr.y2]="f.ey"
+            >
+              <stop offset="0%" stop-color="#f3dcb3" stop-opacity="0.85"/>
+              <stop offset="25%" stop-color="#7ce8db" stop-opacity="1"/>
+              <stop offset="65%" stop-color="#9cf5ea" stop-opacity="1"/>
+              <stop offset="90%" stop-color="#e2cb96" stop-opacity="0.95"/>
+              <stop offset="100%" stop-color="#d8ba7c" stop-opacity="0"/>
+            </linearGradient>
+
+            <linearGradient [attr.id]="'sparkGrad-' + f.id" gradientUnits="userSpaceOnUse" [attr.x1]="f.sx" [attr.y1]="f.sy" [attr.x2]="f.ex" [attr.y2]="f.ey">
+              <stop offset="0%" stop-color="#a5f3fc"/> <!-- Bright Cyan Start -->
+              <stop offset="35%" stop-color="#22d3ee"/> <!-- Electric Cyan -->
+              <stop offset="70%" stop-color="#bef264"/> <!-- Lime Yellow -->
+              <stop offset="100%" stop-color="#f87171"/> <!-- Coral Red -->
+            </linearGradient>
+
+            <mask [attr.id]="'fnm-' + f.id" maskUnits="userSpaceOnUse" x="0" y="0" width="1360" height="760">
+              <path class="fn" [attr.d]="f.d"/>
+            </mask>
+          }
+        </defs>
+
+        @for (c of links(); track $index) {
+          <path class="cv-ribbon" [class.on]="$index === pi()" [attr.d]="c.taper" [attr.mask]="'url(#cvm-' + $index + ')'"/>
+          <path class="cv-spark" [attr.d]="c.d"/>
+        }
+
+        @for (f of fans(); track f.id) {
+          <g>
+            <path
+              class="fn-ribbon"
+              [attr.fill]="'url(#fnGrad-' + f.id + ')'"
+              [attr.d]="f.taper"
+              [attr.mask]="'url(#fnm-' + f.id + ')'"
+              [style.opacity]="f.edgeO"
+            />
+            
+            <!-- 1. The Colored Glow Halo (Thick, blurred, gradient-colored) -->
+            <path class="fn-spark spark-halo" [attr.stroke]="'url(#sparkGrad-' + f.id + ')'" [attr.d]="f.d"/>
+            
+            <!-- 2. The Hot White Core (Thin, sharp, pure white) -->
+            <path class="fn-spark spark-core" [attr.d]="f.d"/>
+          </g>
+        }
+      </svg>
+
+      <div class="orb">
+        <!-- Expanded viewBox to hold the large 105px outer boundary -->
+        <svg viewBox="-110 -110 220 220">
+          <defs>
+            <radialGradient id="detailOrbGlowGrad" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stop-color="#a855f7" stop-opacity="0.32"/>
+              <stop offset="60%" stop-color="#7c3aed" stop-opacity="0.1"/>
+              <stop offset="100%" stop-color="#581c87" stop-opacity="0"/>
+            </radialGradient>
+
+            <radialGradient id="detailOrbBgGrad" cx="45%" cy="40%" r="65%">
+              <stop offset="0%" stop-color="#1d0b42"/>
+              <stop offset="70%" stop-color="#100626"/>
+              <stop offset="100%" stop-color="#070214"/>
+            </radialGradient>
+
+            <linearGradient id="detailOrbShineGrad" gradientUnits="userSpaceOnUse" x1="-44" y1="-44" x2="44" y2="44">
+              <stop offset="0%" stop-color="#f3e8ff" stop-opacity="0.95"/>
+              <stop offset="22%" stop-color="#c084fc" stop-opacity="0.9"/>
+              <stop offset="55%" stop-color="#7e22ce" stop-opacity="0.65"/>
+              <stop offset="82%" stop-color="#6366f1" stop-opacity="0.75"/>
+              <stop offset="100%" stop-color="#c084fc" stop-opacity="0.88"/>
+            </linearGradient>
+
+            <radialGradient id="detailDomeGrad" cx="50%" cy="50%" r="50%">
+              <stop offset="40%" stop-color="#7c3aed" stop-opacity="0.16"/>
+              <stop offset="78%" stop-color="#4c1d95" stop-opacity="0.08"/>
+              <stop offset="100%" stop-color="#1e0b44" stop-opacity="0.22"/>
+            </radialGradient>
+
+            <linearGradient id="outerRingShineGrad" gradientUnits="userSpaceOnUse" x1="-105" y1="-105" x2="105" y2="105">
+              <stop offset="0%" stop-color="#e9d5ff" stop-opacity="0.65"/>
+              <stop offset="28%" stop-color="#a855f7" stop-opacity="0.42"/>
+              <stop offset="65%" stop-color="#6d28d9" stop-opacity="0.24"/>
+              <stop offset="100%" stop-color="#c084fc" stop-opacity="0.5"/>
+            </linearGradient>
+          </defs>
+          <circle class="detail-dome" r="105" fill="url(#detailDomeGrad)"/>
+          <circle class="outer-ring" r="105"/>
+          <circle class="gap-track" r="80"/>
+          <circle class="gap-orbit" r="80"/>
+          <circle class="gap-ticks" r="60"/>
+          <circle class="gap-pulse" r="45" vector-effect="non-scaling-stroke"/>
+          <circle class="gap-pulse gap-pulse-2" r="45" vector-effect="non-scaling-stroke"/>
+          <circle class="detail-orb-halo" r="76" fill="url(#detailOrbGlowGrad)"/>
+          <circle class="oc" r="44" fill="url(#detailOrbBgGrad)"/>
+          <circle class="detail-ring-glow" r="44"/>
+          <circle class="detail-ring" r="44"/>
+          <circle class="detail-ring-inner" r="35"/>
+          <text class="detail-pct" y="2">{{ telemetry()?.coverage ?? t.coverage }}%</text>
+          <text class="detail-pct-sub" y="17">COVERAGE</text>
+        </svg>
+      </div>
+      @if (telemetry(); as tel) {
+        <div class="olabel">
+          <b>{{ t.name }}</b>
+          <div class="gap-pill" [attr.data-tone]="tel.orbTone">
+            <span>{{ tel.orbText }}</span>
+            <div class="cov-track"><span class="cov-fill" [style.width.%]="tel.coverage"></span></div>
+          </div>
+        </div>
+      }
+
+      @for (c of cards(); track c.k; let i = $index) {
+        <button class="card" [class.on]="i === pi()" [style.top.px]="c.y" (click)="pick(i)">
+          <b><lucide-icon [img]="cardIcons[i]" [size]="14" class="c-ico"></lucide-icon>{{ c.n }}</b>{{ c.k }}
+        </button>
+      }
+
+      @for (it of items(); track it.id) {
+        @if (it.url) {
+          <a
+            class="li"
+            [class.is-other]="it.isOther"
+            [href]="it.url"
+            [style.top.px]="it.y"
+            [style.left.px]="it.x"
+            [attr.data-o]="it.o"
+          >
+            <div class="in" [style.transform]="'scale(' + it.s + ')'">
+              @if (it.isOther) {
+                <span>{{ it.label }}<lucide-icon [img]="icons.ArrowUpRight" [size]="12" class="li-go other-go"></lucide-icon></span>
+              } @else {
+                <span><b class="li-rank">#{{ it.rank }}</b> {{ it.label }}<lucide-icon [img]="icons.ChevronRight" [size]="12" class="li-go"></lucide-icon></span>
+              }
+              <div class="li-meta">
+                <em [attr.data-tone]="it.tone">{{ it.primary }}</em>
+                @if (it.secondary) {
+                  <em [attr.data-tone]="it.secondaryTone ?? 'muted'">{{ it.secondary }}</em>
+                }
+              </div>
+            </div>
+          </a>
+        } @else {
+          <div
+            class="li is-static"
+            [style.top.px]="it.y"
+            [style.left.px]="it.x"
+            [style.opacity]="isTechScroll() && hasScrolled() ? it.o : null"
+            [attr.data-o]="it.o"
+          >
+            <div class="in" [style.transform]="'scale(' + it.s + ')'">
+              <span><b class="li-rank">#{{ it.rank }}</b> {{ it.label }}</span>
+              <div class="li-meta">
+                <em [attr.data-tone]="it.tone">{{ it.primary }}</em>
+                @if (it.secondary) {
+                  <em [attr.data-tone]="it.secondaryTone ?? 'muted'">{{ it.secondary }}</em>
+                }
+              </div>
+            </div>
+          </div>
+        }
+      }
+
+      @if (isTechScroll()) {
+        <div class="scroll-hint"><lucide-icon [img]="icons.RotateCw" [size]="12"></lucide-icon><span>{{ scrollRange() }} Techniques · Scroll</span></div>
+      }
+
+      @if (telemetry(); as tel) {
+        <aside class="panel">
+          <h2 class="p">
+            <span class="telemetry-eyebrow"><lucide-icon [img]="icons.ShieldCheck" [size]="13"></lucide-icon><span>Security Telemetry</span></span>
+            {{ t.name }}
+          </h2>
+          <div class="p chip-row">
+            <span class="chip" [attr.data-tone]="tel.statusTone">{{ tel.statusLabel }}</span>
+            <span class="sub">{{ t.id }} · {{ timeRange() }} window</span>
+          </div>
+          <div class="p risk" [attr.data-tone]="tel.gradeTone">
+            <div class="r-top"><span>Detection coverage</span><em [attr.data-tone]="tel.gradeTone">{{ tel.gradeLabel }}</em></div>
+            <div class="r-bot">
+              <div class="r-val">
+                <b>{{ tel.coverage }}%</b>
+                <small>
+                  <i [class.up]="tel.delta >= 0">
+                    <lucide-icon [img]="tel.delta >= 0 ? icons.TrendingUp : icons.TrendingDown" [size]="12"></lucide-icon>
+                    {{ tel.delta >= 0 ? '+' + tel.delta : tel.delta }}%
+                  </i>
+                  {{ tel.deltaWindow }}
+                </small>
+              </div>
+              <div class="bars">@for (h of bars(); track $index) { <div class="bar" [style.height.px]="h"></div> }</div>
+            </div>
+          </div>
+          <div class="p tiles">
+            <button type="button" class="tile-btn" [class.active]="pi() === 2" (click)="pick(2)">
+              <b><lucide-icon [img]="tileIcons[0]" [size]="16" class="t-ico"></lucide-icon>{{ n(t, 2) }}</b>Open incidents
+            </button>
+            <button type="button" class="tile-btn" [class.active]="pi() === 1" (click)="pick(1)">
+              <b><lucide-icon [img]="tileIcons[1]" [size]="16" class="t-ico"></lucide-icon>{{ n(t, 1) }}</b>Rules
+            </button>
+            <button type="button" class="tile-btn" [class.active]="pi() === 3" (click)="pick(3)">
+              <b><lucide-icon [img]="tileIcons[2]" [size]="16" class="t-ico"></lucide-icon>{{ n(t, 3) }}</b>Alerts
+            </button>
+            <button type="button" class="tile-btn" [class.active]="pi() === 4" (click)="pick(4)">
+              <b><lucide-icon [img]="tileIcons[3]" [size]="16" class="t-ico"></lucide-icon>{{ n(t, 4) }}</b>Log sources
+            </button>
+          </div>
+          <div class="p ai">
+            <b><lucide-icon [img]="icons.Sparkles" [size]="13"></lucide-icon><span>Platform AI analysis</span></b>
+            <strong>{{ tel.aiTitle }}</strong>
+            {{ tel.aiSummary }}
+          </div>
+        </aside>
+      }
+    }
+  </div>
+</div>
